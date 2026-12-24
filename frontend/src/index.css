@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import '@fontsource/boldonse';
+
+@theme {
+  --color-*: initial; /* turns off all default colours */
+  --color-red: oklch(57.7% 0.245 27.325);
+  --color-blue: oklch(54.6% 0.245 262.881);
+  --color-white: oklch(98.5% 0.002 247.839);
+  --color-black: oklch(13% 0.028 261.692);
+  --font-boldonse: "Boldonse", sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-black dark:bg-black dark:text-white;
+  }
+}
