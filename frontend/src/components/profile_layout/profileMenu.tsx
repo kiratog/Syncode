@@ -38,7 +38,7 @@ export default function ProfileMenu() {
         aria-label="Profile menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid size-16 cursor-pointer place-items-center border-l md:size-20"
+        className="grid size-16 cursor-pointer place-items-center border-l"
       >
         <LuEllipsisVertical size={24} />
       </button>

@@ -20,7 +20,9 @@ import {
 const arrow = "grid w-16 shrink-0 cursor-pointer place-items-center md:w-20";
 const action = "grid flex-1 cursor-pointer place-items-center disabled:cursor-wait";
 
-export default function Feed() {
+type Props = { onOpenProfile: (username: string) => void };
+
+export default function Feed({ onOpenProfile }: Props) {
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [index, setIndex] = useState(0);
   const [showComments, setShowComments] = useState(false);
@@ -113,18 +115,25 @@ export default function Feed() {
     <section className="mx-auto flex h-[calc(100dvh-4rem)] w-full flex-col md:h-[calc(100dvh-5rem)] md:w-3/7 md:border-x">
       {/* Who posted it */}
       <div className="flex h-16 shrink-0 border-b md:h-20">
-        <img
-          src={post.author.avatar_path}
-          alt=""
-          className="h-full w-16 shrink-0 border-r object-cover md:w-20"
-        />
-        <div className="flex min-w-0 flex-1 flex-col justify-center px-4">
-          <p className="truncate font-bold">{post.author.name}</p>
-          <p className="truncate text-sm">
-            @{post.author.username}
-            {post.author.college && ` · ${post.author.college}`}
-          </p>
-        </div>
+        <button
+          type="button"
+          title="Open profile"
+          onClick={() => onOpenProfile(post.author.username)}
+          className="flex min-w-0 flex-1 cursor-pointer text-left"
+        >
+          <img
+            src={post.author.avatar_path}
+            alt=""
+            className="h-full w-16 shrink-0 border-r object-cover md:w-20"
+          />
+          <span className="flex min-w-0 flex-1 flex-col justify-center px-4">
+            <span className="truncate font-bold">{post.author.name}</span>
+            <span className="truncate text-sm">
+              @{post.author.username}
+              {post.author.college && ` · ${post.author.college}`}
+            </span>
+          </span>
+        </button>
         {!post.isMine && (
           <button
             type="button"
@@ -156,9 +165,14 @@ export default function Feed() {
               <ul className="mt-3 divide-y">
                 {postComments.map((comment) => (
                   <li key={comment.id} className="py-3">
-                    <p>
+                    <button
+                      type="button"
+                      title="Open profile"
+                      onClick={() => onOpenProfile(comment.username)}
+                      className="cursor-pointer text-left"
+                    >
                       <span className="font-bold">{comment.name}</span> @{comment.username}
-                    </p>
+                    </button>
                     <p>{comment.text}</p>
                   </li>
                 ))}
@@ -176,6 +190,16 @@ export default function Feed() {
             )}
             <h2 className="text-2xl font-bold">{post.headline}</h2>
             <p className="mt-3 whitespace-pre-line">{post.description}</p>
+            {post.skills.length > 0 && (
+  <>
+    <h3 className="mt-6 font-bold">Skills needed</h3>
+    <ul className="mt-2 flex flex-wrap gap-2">
+      {post.skills.map((skill) => (
+        <li key={skill} className="border px-3 py-1">{skill}</li>
+      ))}
+    </ul>
+  </>
+)}
           </>
         )}
       </article>

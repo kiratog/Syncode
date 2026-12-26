@@ -6,6 +6,7 @@ export type FeedPost = {
   id: string;
   headline: string;
   description: string;
+  skills: string[];
   thumbnail_path: string | null;
   author: { id: string; username: string; name: string; college: string; avatar_path: string };
   isMine: boolean;
@@ -20,6 +21,7 @@ type PostRow = {
   id: string;
   headline: string;
   description: string | null;
+  skills: string[];
   thumbnail_path: string | null;
   student_id: string;
   students: {
@@ -61,7 +63,7 @@ export async function getFeed(): Promise<FeedPost[]> {
   const { data, error } = await supabase
     .from("posts")
     .select(
-      "id, headline, description, thumbnail_path, student_id, students(username, name, avatar_path, colleges(name)), post_reactions(type)",
+      "id, headline, description, skills, thumbnail_path, student_id, students(username, name, avatar_path, colleges(name)), post_reactions(type)",
     )
     .eq("post_reactions.student_id", me) // only my own likes and interests
     .order("created_at", { ascending: false })
@@ -81,6 +83,7 @@ export async function getFeed(): Promise<FeedPost[]> {
     id: row.id,
     headline: row.headline,
     description: row.description ?? "",
+    skills: row.skills,
     thumbnail_path: row.thumbnail_path ? publicUrl("thumbnails", row.thumbnail_path) : null,
     author: {
       id: row.student_id,
@@ -138,4 +141,12 @@ export async function addComment(postId: string, text: string): Promise<Comment>
     .single();
   if (error) throw error;
   return toComment(data as unknown as CommentRow);
+}
+
+// so tapping your own name can open your own profile
+export async function getMyUsername(): Promise<string> {
+  const me = await myId();
+  const { data, error } = await supabase.from("students").select("username").eq("id", me).single();
+  if (error) throw error;
+  return data.username;
 }

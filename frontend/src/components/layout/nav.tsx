@@ -2,19 +2,20 @@ import { LuPlus, LuSearch } from 'react-icons/lu'
 import avatar from '../../assets/avatar.jpg'
 import type { ReactNode } from "react";
 
-export default function Navbar({ onProfileClick, menu, query, onSearch }: {
+export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch }: {
   onProfileClick: () => void;
+  onCreateClick: () => void;
   menu?: ReactNode;
   query: string;
   onSearch: (value: string) => void;
 }) {
   return (
-    <header className="flex h-16 shrink-0 border-b md:h-20 content-center">
+    <header className="flex h-16 shrink-0 border-b md:h-16 content-center">
       <a
         href="/"
         className="flex shrink-0 items-center border-r px-3 text-2xl font-extrabold tracking-tight md:w-56 md:px-5 md:text-4xl h-full"
       >
-        <span className="text-red font-boldonse">Syncode</span>
+        <span className="text-red font-boldonse text-3xl">Syncode</span>
       </a>
 
       {/* a label, so clicking the icon focuses the input too */}
@@ -30,12 +31,12 @@ export default function Navbar({ onProfileClick, menu, query, onSearch }: {
         />
       </label>
 
-      {/* opens the upload form later */}
       <button
         type="button"
         aria-label="Create post"
         title="Create post"
         className="flex w-12 shrink-0 cursor-pointer items-center justify-center border-l md:w-20"
+        onClick={onCreateClick}
       >
         <LuPlus size={24} />
       </button>
@@ -56,3 +57,4 @@ export default function Navbar({ onProfileClick, menu, query, onSearch }: {
     </header>
   );
 }
+

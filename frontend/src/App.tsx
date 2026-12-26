@@ -1,27 +1,39 @@
 import { useEffect, useState } from 'react';
-import { onAuthChange, type AuthUser } from './components/auth/authApi';
+import { needsUsername, onAuthChange, type AuthUser } from './components/auth/authApi';
 import Guest from './components/auth/Guest';
+import ChooseUsername from './components/auth/chooseUsername';
 import Navbar from './components/layout/nav'
 import Feed from './components/layout/feed'
+import { getMyUsername } from './components/layout/feedApi';
 import Profile from './components/profile_layout/profile';
 import ProfileMenu from './components/profile_layout/profileMenu';
 import SearchResults from './components/profile_layout/searchResults';
+import CreatePost from './components/layout/createPost';
+import ChatView from './components/profile_layout/chatView';
+import type { Tab } from './components/profile_layout/activity';
+import type { Chat } from './components/profile_layout/inboxApi';
 
 // username is only set on someone else's profile
-type View = { page: "feed" | "profile"; username?: string };
+type View = { page: "feed" | "profile" | "chat" | "create"; username?: string; tab?: Tab; chat?: Chat };
 
 const home: View = { page: "feed" };
 
 // history entries left by the logged-out pages count as home
 const readView = (state: View | null): View =>
-  state?.page === "feed" || state?.page === "profile" ? state : home;
+  state?.page === "feed" || state?.page === "profile" || state?.page === "chat" || state?.page === "create" ? state : home;
 
 // the logged-in app
 function Main() {
   const [view, setView] = useState(() => readView(window.history.state));
   const [query, setQuery] = useState("");
-  const { page, username } = view;
+  const [myUsername, setMyUsername] = useState("");
+  const [feedKey, setFeedKey] = useState(0);
+  const { page, username, tab = "posts", chat } = view;
   const searching = query.trim() !== "";
+
+  useEffect(() => {
+    getMyUsername().then(setMyUsername).catch(() => {});
+  }, []);
 
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
@@ -39,21 +51,55 @@ function Main() {
     setView(next);
   };
 
+  // remembered in history, so Back returns to the same tab
+  const setTab = (next: Tab) => {
+    const updated: View = { page: "profile", tab: next };
+    window.history.replaceState(updated, "");
+    setView(updated);
+  };
+
+  // tapping yourself opens your own profile, not the visitor view
+  const openProfile = (name: string) =>
+    goTo({ page: "profile", username: name === myUsername ? undefined : name });
+
   return (
     <>
       <Navbar
         query={query}
         onSearch={setQuery}
+        onCreateClick={() => goTo({ page: "create" })}
         onProfileClick={() => goTo({ page: "profile" })}
         menu={page === "profile" && !username ? <ProfileMenu /> : undefined}
       />
 
       {/* results take over while there's text in the search box */}
-      {searching && (
-        <SearchResults query={query} onPick={(name) => goTo({ page: "profile", username: name })} />
+      {searching && <SearchResults query={query} onPick={openProfile} />}
+      <div hidden={searching || page !== "feed"}><Feed key={feedKey} onOpenProfile={openProfile} /></div>
+      {!searching && page === "profile" && (
+        <Profile
+          key={username}
+          username={username}
+          tab={tab}
+          onTab={setTab}
+          onOpenProfile={openProfile}
+          onOpenChat={(next) => goTo({ page: "chat", chat: next })}
+        />
       )}
-      <div hidden={searching || page !== "feed"}><Feed /></div>
-      {!searching && page === "profile" && <Profile key={username} username={username} />}
+      {page === "create" && (
+        <div hidden={searching}>
+          <CreatePost
+            onBack={() => window.history.back()}
+            onPosted={() => {
+              setFeedKey((k) => k + 1); // reloads the feed, so the new post shows
+              window.history.replaceState(home, "");
+              setView(home);
+            }}
+          />
+        </div>
+      )}
+      {!searching && page === "chat" && chat && (
+        <ChatView key={chat.id} chat={chat} onBack={() => window.history.back()} onOpenProfile={openProfile} />
+      )}
     </>
   );
 }
@@ -61,10 +107,22 @@ function Main() {
 function App() {
   // undefined = still checking, null = logged out
   const [user, setUser] = useState<AuthUser | null>();
+  const [check, setCheck] = useState<{ id: string; needs: boolean }>();
   useEffect(() => onAuthChange(setUser), []);
 
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    needsUsername(userId)
+      .catch(() => false)
+      .then((needs) => setCheck({ id: userId, needs }));
+  }, [userId]);
+
   if (user === undefined) return null;
-  return user ? <Main /> : <Guest />;
+  if (!user) return <Guest />;
+  if (check?.id !== user.id) return null;
+  if (check.needs) return <ChooseUsername onDone={() => setCheck({ id: user.id, needs: false })} />;
+  return <Main />;
 }
 
 export default App

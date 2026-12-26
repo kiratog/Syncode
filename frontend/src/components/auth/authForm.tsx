@@ -37,28 +37,31 @@ export default function AuthForm({ mode, onSwitch }: { mode: "login" | "signup";
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const value = (key: string) => String(data.get(key));
+            const username = value("username").trim().toLowerCase();
             run(() =>
               isSignup
-                ? signUp(value("name"), value("email"), value("password"), value("college"))
-                : logIn(value("email"), value("password")),
+                ? signUp(value("name"), username, value("email"), value("password"), value("college"))
+                : logIn(username, value("password")),
             );
           }}
         >
           {isSignup && (
-            <input name="name" required placeholder="Name" aria-label="Name" autoComplete="name" className={field} />
-          )}
-          {isSignup && (
-            <input name="college" placeholder="College (optional)" aria-label="College" maxLength={100} className={field} />
+            <input name="name" required maxLength={100} placeholder="Name" aria-label="Name" autoComplete="name" className={field} />
           )}
           <input
-            name="email"
-            type="email"
+            name="username"
             required
-            placeholder="Email"
-            aria-label="Email"
-            autoComplete="email"
+            pattern={isSignup ? "[A-Za-z0-9_]{3,20}" : undefined}
+            title="3-20 letters, numbers or _"
+            placeholder="Username"
+            aria-label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
             className={field}
           />
+          {isSignup && (
+            <input name="email" type="email" required placeholder="Email" aria-label="Email" autoComplete="email" className={field} />
+          )}
           <input
             name="password"
             type="password"
@@ -69,6 +72,9 @@ export default function AuthForm({ mode, onSwitch }: { mode: "login" | "signup";
             autoComplete={isSignup ? "new-password" : "current-password"}
             className={field}
           />
+          {isSignup && (
+            <input name="college" maxLength={100} placeholder="College (optional)" aria-label="College" className={field} />
+          )}
 
           {error && (
             <p role="alert" className="border-b px-6 py-2 font-bold">
