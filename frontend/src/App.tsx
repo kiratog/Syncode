@@ -4,7 +4,7 @@ import Guest from './components/auth/Guest';
 import ChooseUsername from './components/auth/chooseUsername';
 import Navbar from './components/layout/nav'
 import Feed from './components/layout/feed'
-import { getMyUsername } from './components/layout/feedApi';
+import { getMyUsername, type FeedFilter } from './components/layout/feedApi';
 import Profile from './components/profile_layout/profile';
 import ProfileMenu from './components/profile_layout/profileMenu';
 import SearchResults from './components/profile_layout/searchResults';
@@ -28,6 +28,7 @@ function Main() {
   const [query, setQuery] = useState("");
   const [myUsername, setMyUsername] = useState("");
   const [feedKey, setFeedKey] = useState(0);
+  const [filter, setFilter] = useState<FeedFilter>("all");
   const { page, username, tab = "posts", chat } = view;
   const searching = query.trim() !== "";
 
@@ -68,13 +69,18 @@ function Main() {
         query={query}
         onSearch={setQuery}
         onCreateClick={() => goTo({ page: "create" })}
+        filter={filter}
+        onFilter={(next) => {
+          setFilter(next);
+          goTo(home); // show the filtered feed
+        }}
         onProfileClick={() => goTo({ page: "profile" })}
         menu={page === "profile" && !username ? <ProfileMenu /> : undefined}
       />
 
       {/* results take over while there's text in the search box */}
       {searching && <SearchResults query={query} onPick={openProfile} />}
-      <div hidden={searching || page !== "feed"}><Feed key={feedKey} onOpenProfile={openProfile} /></div>
+      <div hidden={searching || page !== "feed"}><Feed key={`${feedKey}-${filter}`} filter={filter} onOpenProfile={openProfile} /></div>
       {!searching && page === "profile" && (
         <Profile
           key={username}
@@ -90,6 +96,7 @@ function Main() {
           <CreatePost
             onBack={() => window.history.back()}
             onPosted={() => {
+              setFilter("all"); // so the new post is not filtered out
               setFeedKey((k) => k + 1); // reloads the feed, so the new post shows
               window.history.replaceState(home, "");
               setView(home);

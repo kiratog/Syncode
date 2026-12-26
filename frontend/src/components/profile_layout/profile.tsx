@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { LuPin, LuTrash2 } from "react-icons/lu";
+import { LuHandshake, LuHeart, LuMessageCircle, LuPin, LuTrash2 } from "react-icons/lu";
+import { supabase } from "../../lib/supabase";
 import { getPerson } from "./peopleApi";
 import { deletePost, getProfile, setPinned, type Post, type Profile as User } from "./profileApi";
 import Activity, { type ActivityProps } from "./activity";
@@ -9,11 +10,28 @@ const action = "grid w-12 shrink-0 cursor-pointer place-items-center border-l di
 // 1234 shows as 1.2K, so big numbers still fit
 const short = new Intl.NumberFormat("en", { notation: "compact" });
 
+type Count = { count: number }[];
+type CountRow = { id: string; likes: Count; comments: Count; interested: Count };
+
+// likes, comments and interested people on each of my posts
+async function getCounts(): Promise<Record<string, CountRow>> {
+  const { data: auth } = await supabase.auth.getSession();
+  const { data, error } = await supabase
+    .from("posts")
+    .select("id, likes:post_reactions(count), interested:post_reactions(count), comments(count)")
+    .eq("student_id", auth.session?.user.id ?? "")
+    .eq("likes.type", "like")
+    .eq("interested.type", "interested");
+  if (error) throw error;
+  return Object.fromEntries((data as unknown as CountRow[]).map((row) => [row.id, row]));
+}
+
 // no username = your own profile (with pin and delete)
 export default function Profile({ username, ...activity }: { username?: string } & ActivityProps) {
   const isMine = !username;
   const [user, setUser] = useState<User | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [counts, setCounts] = useState<Record<string, CountRow>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const view = isMine ? activity.tab : "posts"; // visitors only see posts
@@ -25,6 +43,13 @@ export default function Profile({ username, ...activity }: { username?: string }
         setPosts(data.posts);
       })
       .catch(() => setError("Couldn't load the profile. Refresh to try again."));
+  }, [username]);
+
+  useEffect(() => {
+    if (username) return;
+    getCounts()
+      .then(setCounts)
+      .catch(() => setError("Couldn't load the counts. Refresh to try again."));
   }, [username]);
 
   // runs a request for one post, and only updates the screen if it worked
@@ -116,7 +141,7 @@ export default function Profile({ username, ...activity }: { username?: string }
       {error && <p role="alert" className="border-b px-4 py-2 font-bold text-red">{error}</p>}
       {isMine && <Activity {...activity} />}
 
-      {/* One row per post: content | delete and pin (your own profile only) */}
+      {/* One row per post: content | counts, pin and delete (your own profile only) */}
       {view !== "posts" ? null : sorted.length === 0 ? (
         <p className="p-6">No posts yet.</p>
       ) : (
@@ -136,6 +161,20 @@ export default function Profile({ username, ...activity }: { username?: string }
               </div>
               {isMine ? (
                 <>
+                  {/* stacked on phones, side by side on wider screens */}
+                  <dl className="flex shrink-0 flex-col justify-center border-l md:flex-row md:divide-x">
+                    {[
+                      { label: "Likes", Icon: LuHeart, row: counts[post.id]?.likes },
+                      { label: "Comments", Icon: LuMessageCircle, row: counts[post.id]?.comments },
+                      { label: "Interested", Icon: LuHandshake, row: counts[post.id]?.interested },
+                    ].map(({ label, Icon, row }) => (
+                      <div key={label} title={label} className="flex items-center gap-1 px-3 md:w-20 md:flex-col md:justify-center md:px-0">
+                        <Icon size={20} aria-hidden />
+                        <dt className="sr-only">{label}</dt>
+                        <dd className="text-sm font-bold">{short.format(row?.[0]?.count ?? 0)}</dd>
+                      </div>
+                    ))}
+                  </dl>
                   <button
                     type="button"
                     aria-label={`Pin ${post.headline}`}

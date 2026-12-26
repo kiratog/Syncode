@@ -1,14 +1,47 @@
-import { LuPlus, LuSearch } from 'react-icons/lu'
+import { LuCheck, LuPlus, LuSearch, LuSlidersHorizontal } from 'react-icons/lu'
 import avatar from '../../assets/avatar.jpg'
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { getMyCollege, type FeedFilter } from './feedApi';
 
-export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch }: {
+export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch, filter, onFilter }: {
   onProfileClick: () => void;
   onCreateClick: () => void;
   menu?: ReactNode;
   query: string;
   onSearch: (value: string) => void;
+  filter: FeedFilter;
+  onFilter: (filter: FeedFilter) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  // undefined = still loading, "" = no college
+  const [college, setCollege] = useState<string>();
+
+  const toggle = () => {
+    setOpen(!open);
+    if (!open) getMyCollege().then((c) => setCollege(c?.name ?? "")).catch(() => {});
+  };
+
+  // two switches: neither = every post, both = posts from either one
+  const fromCollege = filter === "college" || filter === "both";
+  const fromFollowing = filter === "following" || filter === "both";
+  const choose = (mine: boolean, followed: boolean) =>
+    onFilter(mine && followed ? "both" : mine ? "college" : followed ? "following" : "all");
+
+  const options = [
+    {
+      label: college === "" ? "No college on your account" : `From ${college ?? "your college"}`,
+      on: fromCollege,
+      disabled: !college,
+      toggle: () => choose(!fromCollege, fromFollowing),
+    },
+    {
+      label: "People you follow",
+      on: fromFollowing,
+      disabled: false,
+      toggle: () => choose(fromCollege, !fromFollowing),
+    },
+  ];
+
   return (
     <header className="flex h-16 shrink-0 border-b md:h-16 content-center">
       <a
@@ -30,6 +63,41 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
           onChange={(e) => onSearch(e.target.value)}
         />
       </label>
+
+      <div className="relative flex shrink-0 border-l">
+        <button
+          type="button"
+          aria-label="Filter feed"
+          title="Filter feed"
+          aria-expanded={open}
+          onClick={toggle}
+          className={`flex w-12 cursor-pointer items-center justify-center md:w-20 ${filter === "all" ? "" : "text-blue"}`}
+        >
+          <LuSlidersHorizontal size={24} />
+        </button>
+        {open && (
+          <>
+            {/* clicking anywhere else closes the list */}
+            <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+            <ul className="absolute top-full right-0 z-20 w-64 divide-y border bg-white text-black dark:bg-black dark:text-white">
+              {options.map((option) => (
+                <li key={option.label}>
+                  <button
+                    type="button"
+                    aria-pressed={option.on}
+                    disabled={option.disabled}
+                    onClick={option.toggle}
+                    className={`flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-left font-bold disabled:cursor-default ${option.on ? "bg-blue text-white" : ""}`}
+                  >
+                    {option.label}
+                    {option.on && <LuCheck size={20} className="shrink-0" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
 
       <button
         type="button"
@@ -57,4 +125,3 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
     </header>
   );
 }
-

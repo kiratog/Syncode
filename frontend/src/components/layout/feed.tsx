@@ -15,14 +15,15 @@ import {
   setReaction,
   type Comment,
   type FeedPost,
+  type FeedFilter,
 } from "./feedApi";
 
 const arrow = "grid w-16 shrink-0 cursor-pointer place-items-center md:w-20";
 const action = "grid flex-1 cursor-pointer place-items-center disabled:cursor-wait";
 
-type Props = { onOpenProfile: (username: string) => void };
+type Props = { onOpenProfile: (username: string) => void; filter: FeedFilter };
 
-export default function Feed({ onOpenProfile }: Props) {
+export default function Feed({ onOpenProfile, filter }: Props) {
   const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [index, setIndex] = useState(0);
   const [showComments, setShowComments] = useState(false);
@@ -33,7 +34,7 @@ export default function Feed({ onOpenProfile }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getFeed()
+    getFeed(filter)
       .then(setPosts)
       .catch(() => setError("Couldn't load the feed. Refresh to try again."));
   }, []);

@@ -17,6 +17,9 @@ export type FeedPost = {
 
 export type Comment = { id: string; text: string; name: string; username: string };
 
+// "both" = my college + the people I follow
+export type FeedFilter = "all" | "college" | "following" | "both";
+
 type PostRow = {
   id: string;
   headline: string;
@@ -56,8 +59,38 @@ function toComment(row: CommentRow): Comment {
   };
 }
 
+export async function getMyCollege(): Promise<{ id: string; name: string } | null> {
+  const me = await myId();
+  const { data, error } = await supabase.from("students").select("college_id, colleges(name)").eq("id", me).single();
+  if (error) throw error;
+  const college = data.colleges as unknown as { name: string } | null;
+  return data.college_id && college ? { id: data.college_id, name: college.name } : null;
+}
+
+// which posts the feed should include
+async function feedRule(filter: FeedFilter, me: string) {
+  if (filter === "all") return "student_id.not.is.null"; // everything
+  const rules: string[] = [];
+  if (filter === "college" || filter === "both") {
+    const college = await getMyCollege();
+    if (college) rules.push(`college_id.eq.${college.id}`);
+  }
+  if (filter === "following" || filter === "both") {
+    // newest 150 follows, so the request doesn't get too long
+    const { data, error } = await supabase
+      .from("follows")
+      .select("following_id")
+      .eq("follower_id", me)
+      .order("created_at", { ascending: false })
+      .limit(150);
+    if (error) throw error;
+    if (data.length) rules.push(`student_id.in.(${data.map((f) => f.following_id).join(",")})`);
+  }
+  return rules.join(",") || "student_id.is.null"; // nothing matches
+}
+
 // The newest 50 posts. The database already leaves out anyone across a block.
-export async function getFeed(): Promise<FeedPost[]> {
+export async function getFeed(filter: FeedFilter): Promise<FeedPost[]> {
   const me = await myId();
 
   const { data, error } = await supabase
@@ -66,6 +99,7 @@ export async function getFeed(): Promise<FeedPost[]> {
       "id, headline, description, skills, thumbnail_path, student_id, students(username, name, avatar_path, colleges(name)), post_reactions(type)",
     )
     .eq("post_reactions.student_id", me) // only my own likes and interests
+    .or(await feedRule(filter, me))
     .order("created_at", { ascending: false })
     .limit(50);
   if (error) throw error;
