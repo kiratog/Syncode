@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LuMessageCircle } from "react-icons/lu";
-import { acceptRequest, getInbox, rejectRequest, type Chat, type Person, type Request } from "./inboxApi";
+import { acceptRequest, getInbox, rejectRequest, type Chat, type Person, type Request } from "./InboxApi";
 
 export type Tab = "posts" | "requests" | "inbox";
 

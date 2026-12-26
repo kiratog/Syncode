@@ -3,7 +3,7 @@ import { LuHandshake, LuHeart, LuMessageCircle, LuPin, LuTrash2 } from "react-ic
 import { supabase } from "../../lib/supabase";
 import { getPerson } from "./peopleApi";
 import { deletePost, getProfile, setPinned, type Post, type Profile as User } from "./profileApi";
-import Activity, { type ActivityProps } from "./activity";
+import Activity, { type ActivityProps } from "./Activity";
 
 const action = "grid w-12 shrink-0 cursor-pointer place-items-center border-l disabled:cursor-wait md:w-20";
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LuSearch } from "react-icons/lu";
-import AuthForm from "./authForm";
+import AuthForm from "./AuthForm";
 
 type Page = "home" | "login" | "signup";
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LuArrowLeft, LuSend } from "react-icons/lu";
 import { supabase } from "../../lib/supabase";
-import { getMessages, sendMessage, type Chat, type Message } from "./inboxApi";
+import { getMessages, sendMessage, type Chat, type Message } from "./InboxApi";
 
 const cell = "grid w-16 shrink-0 cursor-pointer place-items-center disabled:cursor-wait md:w-20";
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { LuEllipsisVertical, LuLogOut, LuSettings, LuSlidersHorizontal, LuUserPen } from "react-icons/lu";
+import { LuEllipsisVertical, LuLogOut, LuUserPen } from "react-icons/lu";
 import { logOut } from "../auth/authApi";
-import EditProfile from "./editProfile";
+import EditProfile from "./EditProfile";
 
 export default function ProfileMenu() {
   const [open, setOpen] = useState(false);

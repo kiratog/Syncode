@@ -1,17 +1,17 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { needsUsername, onAuthChange, type AuthUser } from './components/auth/authApi';
 import Guest from './components/auth/Guest';
-import ChooseUsername from './components/auth/chooseUsername';
-import Navbar from './components/layout/nav'
-import Feed from './components/layout/feed'
+import ChooseUsername from './components/auth/ChooseUsername';
+import Navbar from './components/layout/Nav'
+import Feed from './components/layout/Feed'
 import { getMyUsername, type FeedFilter } from './components/layout/feedApi';
-import Profile from './components/profile_layout/profile';
-import ProfileMenu from './components/profile_layout/profileMenu';
-import SearchResults from './components/profile_layout/searchResults';
-import CreatePost from './components/layout/createPost';
-import ChatView from './components/profile_layout/chatView';
-import type { Tab } from './components/profile_layout/activity';
-import type { Chat } from './components/profile_layout/inboxApi';
+const Profile = lazy(() => import('./components/profile_layout/Profile'));
+import ProfileMenu from './components/profile_layout/ProfileMenu';
+import SearchResults from './components/profile_layout/SearchResults';
+import CreatePost from './components/layout/CreatePost';
+import ChatView from './components/profile_layout/ChatView';
+import type { Tab } from './components/profile_layout/Activity';
+import type { Chat } from './components/profile_layout/InboxApi';
 
 // username is only set on someone else's profile
 type View = { page: "feed" | "profile" | "chat" | "create"; username?: string; tab?: Tab; chat?: Chat };
@@ -82,14 +82,16 @@ function Main() {
       {searching && <SearchResults query={query} onPick={openProfile} />}
       <div hidden={searching || page !== "feed"}><Feed key={`${feedKey}-${filter}`} filter={filter} onOpenProfile={openProfile} /></div>
       {!searching && page === "profile" && (
-        <Profile
-          key={username}
-          username={username}
-          tab={tab}
-          onTab={setTab}
-          onOpenProfile={openProfile}
-          onOpenChat={(next) => goTo({ page: "chat", chat: next })}
-        />
+        <Suspense fallback={<p className="p-6">Loading...</p>}>
+         <Profile
+           key={username}
+           username={username}
+            tab={tab}
+            onTab={setTab}
+            onOpenProfile={openProfile}
+            onOpenChat={(next) => goTo({ page: "chat", chat: next })}
+          />
+        </Suspense>
       )}
       {page === "create" && (
         <div hidden={searching}>
