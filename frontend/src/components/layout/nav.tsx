@@ -1,7 +1,7 @@
-import { LuCheck, LuPlus, LuSearch, LuSlidersHorizontal } from 'react-icons/lu'
-import avatar from '../../assets/avatar.jpg'
-import { useState, type ReactNode } from "react";
+import { LuCheck, LuPlus, LuSearch, LuSlidersHorizontal, LuUser } from 'react-icons/lu'
+import { useEffect, useState, type ReactNode } from "react";
 import { getMyCollege, type FeedFilter } from './feedApi';
+import { getProfile } from '../profile_layout/profileApi';
 
 export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch, filter, onFilter }: {
   onProfileClick: () => void;
@@ -15,6 +15,14 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
   const [open, setOpen] = useState(false);
   // undefined = still loading, "" = no college
   const [college, setCollege] = useState<string>();
+  const [pfp, setPfp] = useState<string>();
+
+  // the logged-in user's own picture
+  useEffect(() => {
+    getProfile()
+      .then((data) => setPfp(data.profile.avatar_path))
+      .catch(() => {});
+  }, []);
 
   const toggle = () => {
     setOpen(!open);
@@ -115,11 +123,15 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
           className="flex w-12 shrink-0 items-center justify-center border-l md:w-20"
           onClick={onProfileClick}
         >
-          <img
-            src={avatar}
-            alt=""
-            className="size-10 rounded-full object-cover md:size-14"
-          />
+          {pfp ? (
+            <img
+              src={pfp}
+              alt=""
+              className="size-10 rounded-full object-cover md:size-14"
+            />
+          ) : (
+            <LuUser size={24} />
+          )}
         </button>
       )}
     </header>

@@ -40,7 +40,7 @@ export default function ProfileMenu() {
   const editProfile = () => {
     setOpen(false);
     saved.current = false;
-    window.history.pushState(null, "");
+    window.history.pushState(window.history.state, ""); // keeps the current page on refresh
     setEditing(true);
   };
 
@@ -51,13 +51,13 @@ export default function ProfileMenu() {
   ];
 
   return (
-    <div ref={menu} className="relative">
+    <div ref={menu} className="relative flex shrink-0">
       <button
         type="button"
         aria-label="Profile menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="grid size-16 cursor-pointer place-items-center border-l"
+        className="flex w-12 shrink-0 cursor-pointer items-center justify-center border-l md:w-20"
       >
         <LuEllipsisVertical size={24} />
       </button>
