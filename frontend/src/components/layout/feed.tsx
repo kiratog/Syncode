@@ -1,6 +1,4 @@
-"use client";
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   LuArrowLeft,
   LuArrowRight,
@@ -9,85 +7,159 @@ import {
   LuMessageCircle,
   LuSend,
 } from "react-icons/lu";
-
-// Fake data, shaped like your posts table. Supabase replaces this later.
-const posts = [
-  {
-    id: 1,
-    headline: "Notes swap for our college",
-    description: "Seniors upload notes, juniors find them by subject. Looking for a designer.",
-    thumbnail_path: "/thumb.jpg",
-  },
-  {
-    id: 2,
-    headline: "Split a cab to the station",
-    description: "Find students leaving at the same time and share the fare.",
-    thumbnail_path: null,
-  },
-  {
-    id: 3,
-    headline: "Campus lost and found",
-    description: "One place to post what you lost or found.",
-    thumbnail_path: null,
-  },
-];
-
-// adds the id if it's missing, removes it if it's there
-function toggle(ids: number[], id: number) {
-  return ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-}
+import {
+  addComment,
+  getComments,
+  getFeed,
+  setFollow,
+  setReaction,
+  type Comment,
+  type FeedPost,
+} from "./feedApi";
 
 const arrow = "grid w-16 shrink-0 cursor-pointer place-items-center md:w-20";
-const action = "grid flex-1 cursor-pointer place-items-center";
+const action = "grid flex-1 cursor-pointer place-items-center disabled:cursor-wait";
 
 export default function Feed() {
+  const [posts, setPosts] = useState<FeedPost[] | null>(null);
   const [index, setIndex] = useState(0);
-  const [liked, setLiked] = useState<number[]>([]);
-  const [interested, setInterested] = useState<number[]>([]);
   const [showComments, setShowComments] = useState(false);
   // each post's comments, stored under its id
-  const [comments, setComments] = useState<Record<number, string[]>>({});
+  const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getFeed()
+      .then(setPosts)
+      .catch(() => setError("Couldn't load the feed. Refresh to try again."));
+  }, []);
+
+  if (!posts) return <p className="p-6">{error || "Loading..."}</p>;
+  if (posts.length === 0) return <p className="p-6">No posts yet.</p>;
 
   const post = posts[index];
-  const isLiked = liked.includes(post.id);
-  const isInterested = interested.includes(post.id);
-  const postComments = comments[post.id] ?? [];
+  const postComments = comments[post.id];
+
+  // runs one request at a time, and shows an error if it fails
+  const run = async (request: () => Promise<void>) => {
+    setBusy(true);
+    setError("");
+    try {
+      await request();
+    } catch {
+      setError("That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // applies the change to every post that matches
+  const update = (matches: (p: FeedPost) => boolean, changes: Partial<FeedPost>) =>
+    setPosts((all) => all && all.map((p) => (matches(p) ? { ...p, ...changes } : p)));
+
+  const toggleLike = () =>
+    run(async () => {
+      await setReaction(post.id, "like", !post.liked);
+      update((p) => p.id === post.id, { liked: !post.liked });
+    });
+
+  const toggleInterested = () =>
+    run(async () => {
+      await setReaction(post.id, "interested", !post.interested);
+      update((p) => p.id === post.id, { interested: !post.interested });
+    });
+
+  // following someone updates all of their posts
+  const toggleFollow = () =>
+    run(async () => {
+      await setFollow(post.author.id, !post.following);
+      update((p) => p.author.id === post.author.id, { following: !post.following });
+    });
+
+  const toggleComments = async () => {
+    setShowComments(!showComments);
+    setError("");
+    if (showComments) return;
+    try {
+      const list = await getComments(post.id);
+      setComments((all) => ({ ...all, [post.id]: list }));
+    } catch {
+      setError("Couldn't load the comments. Close them and try again.");
+    }
+  };
+
+  const sendComment = () => {
+    const text = draft.trim();
+    if (!text || busy) return;
+    run(async () => {
+      const comment = await addComment(post.id, text);
+      setComments((all) => ({ ...all, [post.id]: [comment, ...(all[post.id] ?? [])] }));
+      setDraft("");
+    });
+  };
 
   // % makes it loop: after the last post comes the first
   const move = (step: number) => {
     setIndex((i) => (i + step + posts.length) % posts.length);
     setShowComments(false);
     setDraft("");
-  };
-
-  const addComment = () => {
-    const text = draft.trim();
-    if (!text) return;
-    // newest first, so a new comment shows up at the top
-    setComments({ ...comments, [post.id]: [text, ...postComments] });
-    setDraft("");
+    setError("");
   };
 
   return (
     // height = screen minus the nav (h-16, or h-20 on wider screens)
     <section className="mx-auto flex h-[calc(100dvh-4rem)] w-full flex-col md:h-[calc(100dvh-5rem)] md:w-3/7 md:border-x">
+      {/* Who posted it */}
+      <div className="flex h-16 shrink-0 border-b md:h-20">
+        <img
+          src={post.author.avatar_path}
+          alt=""
+          className="h-full w-16 shrink-0 border-r object-cover md:w-20"
+        />
+        <div className="flex min-w-0 flex-1 flex-col justify-center px-4">
+          <p className="truncate font-bold">{post.author.name}</p>
+          <p className="truncate text-sm">
+            @{post.author.username}
+            {post.author.college && ` · ${post.author.college}`}
+          </p>
+        </div>
+        {!post.isMine && (
+          <button
+            type="button"
+            aria-pressed={post.following}
+            disabled={busy}
+            onClick={toggleFollow}
+            className={`w-28 shrink-0 cursor-pointer border-l font-bold disabled:cursor-wait ${
+              post.following ? "text-blue" : "bg-blue text-white"
+            }`}
+          >
+            {post.following ? "Following" : "Follow"}
+          </button>
+        )}
+      </div>
+
       {/* The post or its comments. The key makes each view start at the top. */}
       <article
         key={`${post.id}-${showComments}`}
-        className="flex-1 overflow-y-auto p-6"
+        className="flex-1 overflow-y-auto p-6 wrap-break-word"
       >
         {showComments ? (
           <>
             <h2 className="text-2xl font-bold">Comments</h2>
-            {postComments.length === 0 ? (
-              <p className="mt-3 opacity-60">No comments yet. Write the first one.</p>
+            {!postComments ? (
+              !error && <p className="mt-3">Loading...</p>
+            ) : postComments.length === 0 ? (
+              <p className="mt-3">No comments yet. Write the first one.</p>
             ) : (
               <ul className="mt-3 divide-y">
-                {postComments.map((text, i) => (
-                  <li key={postComments.length - i} className="py-3">
-                    <p className="font-bold">You</p>
-                    <p className="wrap-break-words">{text}</p>
+                {postComments.map((comment) => (
+                  <li key={comment.id} className="py-3">
+                    <p>
+                      <span className="font-bold">{comment.name}</span> @{comment.username}
+                    </p>
+                    <p>{comment.text}</p>
                   </li>
                 ))}
               </ul>
@@ -108,23 +180,35 @@ export default function Feed() {
         )}
       </article>
 
+      {error && (
+        <p role="alert" className="shrink-0 border-t px-4 py-2 font-bold text-red">
+          {error}
+        </p>
+      )}
+
       {/* Comment box, only while comments are open */}
       {showComments && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            addComment();
+            sendComment();
           }}
           className="flex h-16 shrink-0 border-t md:h-20"
         >
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
+            maxLength={2000}
             placeholder="Write a comment"
             aria-label="Write a comment"
-            className="min-w-0 flex-1 border-r bg-transparent px-6 outline-none focus:bg-current/5"
+            className="min-w-0 flex-1 border-r border-b-2 border-b-transparent bg-transparent px-6 outline-none placeholder:text-current focus:border-b-blue"
           />
-          <button type="submit" aria-label="Post comment" className={arrow}>
+          <button
+            type="submit"
+            aria-label="Post comment"
+            disabled={busy || !postComments}
+            className={`${arrow} disabled:cursor-wait`}
+          >
             <LuSend size={24} />
           </button>
         </form>
@@ -132,12 +216,7 @@ export default function Feed() {
 
       {/* Bottom section: previous | like, interested, comment | next */}
       <div className="flex h-16 shrink-0 border-t md:h-20">
-        <button
-          type="button"
-          aria-label="Previous post"
-          onClick={() => move(-1)}
-          className={arrow}
-        >
+        <button type="button" aria-label="Previous post" onClick={() => move(-1)} className={arrow}>
           <LuArrowLeft size={24} />
         </button>
 
@@ -146,40 +225,40 @@ export default function Feed() {
             type="button"
             aria-label="Like"
             title="Like"
-            aria-pressed={isLiked}
-            onClick={() => setLiked(toggle(liked, post.id))}
-            className={`${action} ${isLiked ? "text-red" : ""}`}
+            aria-pressed={post.liked}
+            disabled={busy}
+            onClick={toggleLike}
+            className={`${action} ${post.liked ? "text-red" : ""}`}
           >
-            <LuHeart size={24} className={isLiked ? "fill-current" : ""} />
+            <LuHeart size={24} className={post.liked ? "fill-current" : ""} />
           </button>
-          <button
-            type="button"
-            aria-label="Interested"
-            title="Interested"
-            aria-pressed={isInterested}
-            onClick={() => setInterested(toggle(interested, post.id))}
-            className={`${action} ${isInterested ? "text-blue" : ""}`}
-          >
-            <LuHandshake size={24} />
-          </button>
+          {/* you can't be interested in your own post */}
+          {!post.isMine && (
+            <button
+              type="button"
+              aria-label="Interested"
+              title="Interested"
+              aria-pressed={post.interested}
+              disabled={busy}
+              onClick={toggleInterested}
+              className={`${action} ${post.interested ? "text-blue" : ""}`}
+            >
+              <LuHandshake size={24} />
+            </button>
+          )}
           <button
             type="button"
             aria-label="Comment"
             title="Comment"
             aria-pressed={showComments}
-            onClick={() => setShowComments(!showComments)}
+            onClick={toggleComments}
             className={action}
           >
             <LuMessageCircle size={24} className={showComments ? "fill-current" : ""} />
           </button>
         </div>
 
-        <button
-          type="button"
-          aria-label="Next post"
-          onClick={() => move(1)}
-          className={arrow}
-        >
+        <button type="button" aria-label="Next post" onClick={() => move(1)} className={arrow}>
           <LuArrowRight size={24} />
         </button>
       </div>

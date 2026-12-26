@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import '@fontsource/boldonse';
+@import "@fontsource-variable/roboto";
 
 @theme {
   --color-*: initial; /* turns off all default colours */
@@ -8,10 +9,15 @@
   --color-white: oklch(98.5% 0.002 247.839);
   --color-black: oklch(13% 0.028 261.692);
   --font-boldonse: "Boldonse", sans-serif;
+  --font-roboto: "Roboto Variable", sans-serif;
 }
 
 @layer base {
   body {
-    @apply bg-white text-black dark:bg-black dark:text-white;
+    @apply bg-white text-black antialiased dark:bg-black dark:text-white;
   }
+}
+
+body{
+  font-family: "Roboto Variable", sans-serif;
 }
