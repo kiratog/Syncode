@@ -13,9 +13,11 @@
     "@fontsource-variable/roboto": "^5.3.1",
     "@fontsource/boldonse": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/vite": "^4.3.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-icons": "^5.7.0"
+    "react-icons": "^5.7.0",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
