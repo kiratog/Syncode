@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { getMyCollege, type FeedFilter } from './feedApi';
 import { getProfile } from '../profile_layout/profileApi';
 
-export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch, filter, onFilter }: {
+export default function Navbar({ onProfileClick, onCreateClick, menu, query, onSearch, filter, onFilter, events, onEvents }: {
   onProfileClick: () => void;
   onCreateClick: () => void;
   menu?: ReactNode;
@@ -11,6 +11,8 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
   onSearch: (value: string) => void;
   filter: FeedFilter;
   onFilter: (filter: FeedFilter) => void;
+  events: boolean;
+  onEvents: (on: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   // undefined = still loading, "" = no college
@@ -29,7 +31,7 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
     if (!open) getMyCollege().then((c) => setCollege(c?.name ?? "")).catch(() => {});
   };
 
-  // two switches: neither = every post, both = posts from either one
+  // college and following: neither = everything, both = either one. Events = show events instead of posts
   const fromCollege = filter === "college" || filter === "both";
   const fromFollowing = filter === "following" || filter === "both";
   const choose = (mine: boolean, followed: boolean) =>
@@ -48,6 +50,7 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
       disabled: false,
       toggle: () => choose(fromCollege, !fromFollowing),
     },
+    { label: "Events", on: events, disabled: false, toggle: () => onEvents(!events) },
   ];
 
   return (
@@ -79,7 +82,7 @@ export default function Navbar({ onProfileClick, onCreateClick, menu, query, onS
           title="Filter feed"
           aria-expanded={open}
           onClick={toggle}
-          className={`flex w-12 cursor-pointer items-center justify-center md:w-20 ${filter === "all" ? "" : "text-blue"}`}
+          className={`flex w-12 cursor-pointer items-center justify-center md:w-20 ${filter === "all" && !events ? "" : "text-blue"}`}
         >
           <LuSlidersHorizontal size={24} />
         </button>

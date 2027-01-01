@@ -9,18 +9,20 @@ const Profile = lazy(() => import('./components/profile_layout/Profile'));
 import ProfileMenu from './components/profile_layout/ProfileMenu';
 import SearchResults from './components/profile_layout/SearchResults';
 import CreatePost from './components/layout/CreatePost';
+import Events from './components/layout/Events';
+import AddEvent from './components/layout/AddEvent';
 import ChatView from './components/profile_layout/ChatView';
 import type { Tab } from './components/profile_layout/Activity';
 import type { Chat } from './components/profile_layout/InboxApi';
 
 // username is only set on someone else's profile
-type View = { page: "feed" | "profile" | "chat" | "create"; username?: string; tab?: Tab; chat?: Chat };
+type View = { page: "feed" | "profile" | "chat" | "create" | "addEvent"; username?: string; tab?: Tab; chat?: Chat };
 
 const home: View = { page: "feed" };
 
 // history entries left by the logged-out pages count as home
 const readView = (state: View | null): View =>
-  state?.page === "feed" || state?.page === "profile" || state?.page === "chat" || state?.page === "create" ? state : home;
+  state?.page === "feed" || state?.page === "profile" || state?.page === "chat" || state?.page === "create" || state?.page === "addEvent" ? state : home;
 
 // the logged-in app
 function Main() {
@@ -29,6 +31,7 @@ function Main() {
   const [myUsername, setMyUsername] = useState("");
   const [feedKey, setFeedKey] = useState(0);
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const [events, setEvents] = useState(false); // the feed shows events instead of posts
   const { page, username, tab = "posts", chat } = view;
   const searching = query.trim() !== "";
 
@@ -74,13 +77,24 @@ function Main() {
           setFilter(next);
           goTo(home); // show the filtered feed
         }}
+        events={events}
+        onEvents={(on) => {
+          setEvents(on);
+          goTo(home);
+        }}
         onProfileClick={() => goTo({ page: "profile" })}
         menu={page === "profile" && !username ? <ProfileMenu /> : undefined}
       />
 
       {/* results take over while there's text in the search box */}
       {searching && <SearchResults query={query} onPick={openProfile} />}
-      <div hidden={searching || page !== "feed"}><Feed key={`${feedKey}-${filter}`} filter={filter} onOpenProfile={openProfile} /></div>
+      <div hidden={searching || page !== "feed"}>
+        {events ? (
+          <Events key={`${feedKey}-${filter}`} filter={filter} onOpenProfile={openProfile} onAdd={() => goTo({ page: "addEvent" })} />
+        ) : (
+          <Feed key={`${feedKey}-${filter}`} filter={filter} onOpenProfile={openProfile} />
+        )}
+      </div>
       {!searching && page === "profile" && (
         <Suspense fallback={<p className="p-6">Loading...</p>}>
          <Profile
@@ -99,7 +113,22 @@ function Main() {
             onBack={() => window.history.back()}
             onPosted={() => {
               setFilter("all"); // so the new post is not filtered out
+              setEvents(false);
               setFeedKey((k) => k + 1); // reloads the feed, so the new post shows
+              window.history.replaceState(home, "");
+              setView(home);
+            }}
+          />
+        </div>
+      )}
+      {page === "addEvent" && (
+        <div hidden={searching}>
+          <AddEvent
+            onBack={() => window.history.back()}
+            onAdded={() => {
+              setFilter("all");
+              setEvents(true);
+              setFeedKey((k) => k + 1); // reloads the events, so the new one shows
               window.history.replaceState(home, "");
               setView(home);
             }}
