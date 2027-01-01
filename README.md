@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="frontend/public/Syncode.svg" alt="Syncode" width="360">
+  <a href="https://sync0de.vercel.app/"><img src="frontend/public/Syncode.svg" alt="Syncode" width="360"></a>
 </h1>
 
 <p align="center">
@@ -12,8 +12,6 @@
   <a href="#be-your-colleges-rep">Be a rep</a>
   &nbsp;|&nbsp;
   <a href="#how-it-works">How it works</a>
-  &nbsp;|&nbsp;
-  <a href="#run-it-locally">Run it locally</a>
 </p>
 
 <p align="center">
@@ -103,39 +101,6 @@ When the author accepts you, a private chat opens. Talk it through there, plan i
 | Back end | Supabase: Auth, Postgres with row-level security, Storage, Realtime, Edge Functions |
 | Hosting | Vercel |
 
-## Run it locally
-
-You need Node.js 22.12 or newer and a Supabase project.
-
-```bash
-git clone https://github.com/kiratog/Syncode.git
-cd Syncode/frontend
-npm install
-```
-
-Create `frontend/.env.local`:
-
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-```
-
-Then start the app and open the address it prints:
-
-```bash
-npm run dev
-```
-
-> [!NOTE]
-> The database setup isn't in this repo yet. Your Supabase project needs the tables, security rules, database functions, the `login` Edge Function, the `avatars` and `thumbnails` storage buckets, and Google sign-in turned on. Put only the publishable key in the front end, never the secret or `service_role` key.
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | Starts the dev server |
-| `npm run build` | Type-checks and builds for production |
-| `npm run lint` | Checks the code with Oxlint |
-| `npm run preview` | Serves the production build |
-
 ## Project layout
 
 ```text
@@ -155,4 +120,8 @@ frontend/
 
 <p align="center">
   Built by <a href="https://github.com/kiratog">kiratog</a>. Your next teammate is one post away.
+</p>
+
+<p align="center">
+  <sub>© 2026-2027 kiratog. All rights reserved. Please don't copy or reuse this code.</sub>
 </p>
