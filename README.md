@@ -122,6 +122,6 @@ frontend/
   Built by <a href="https://github.com/kiratog">kiratog</a>. Your next teammate is one post away.
 </p>
 
-<p align="center">x
+<p align="center">
   <sub>© 2026-2027 kiratog. All rights reserved. Please don't copy or reuse this code.</sub>
 </p>
