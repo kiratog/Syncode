@@ -1,8 +1,6 @@
-<p align="center">
-  <img src="frontend/public/S.svg" alt="Syncode logo" width="96">
-</p>
-
-<h1 align="center">Syncode</h1>
+<h1 align="center">
+  <img src="frontend/public/Syncode.svg" alt="Syncode" width="360">
+</h1>
 
 <p align="center">
   <b>Find teammates for your next hackathon or project.</b>
@@ -10,6 +8,8 @@
 
 <p align="center">
   <a href="https://sync0de.vercel.app/"><b>Try it live</b></a>
+  &nbsp;|&nbsp;
+  <a href="#be-your-colleges-rep">Be a rep</a>
   &nbsp;|&nbsp;
   <a href="#how-it-works">How it works</a>
   &nbsp;|&nbsp;
@@ -35,7 +35,23 @@ Out there, someone needs a teammate right now. Syncode helps you find each other
 - **Find teammates** for your own idea, project or hackathon proposal.
 - **Join a team** working on something that excites you.
 - **Grow** by building with new people, and get better at communicating and networking along the way.
-- **Stay in the loop.** Posts about hackathons and events show you what's coming up.
+- **Stay in the loop.** Events added by college reps show you what's coming up.
+
+## Be your college's rep
+
+Hackathon links often get buried in class groups, and good chances slip by. Syncode keeps them in one place: open the filter and switch on **Events** to see what's open, what's closing soon and the official link. Add **From your college** to see only yours.
+
+Each college's events are added by its **rep**. That could be you.
+
+- **Add your college's hackathons** with one short form. Your name shows on each one.
+- **Help your classmates** hear about them before registration closes.
+- **Keep the list fresh.** Delete anything that's wrong. Finished events drop off by themselves.
+
+A new rep's first few events are checked before everyone sees them.
+
+**[Ask to be your college's rep →](https://github.com/kiratog/Syncode/issues/new)** Send your Syncode username and college name. Please don't post your email or phone number there.
+
+> Coming next: **Find a team** straight from an event.
 
 ## How it works
 
@@ -69,7 +85,8 @@ When the author accepts you, a private chat opens. Talk it through there, plan i
 | Feature | What you can do |
 |---|---|
 | **Feed** | Go through posts one at a time. Like, comment, follow the author or tap **Interested**. |
-| **Filter** | Narrow the feed to your college, to people you follow, or both. |
+| **Filter** | Narrow the feed to your college, to people you follow, or both. Switch on **Events** to see events instead of posts. |
+| **Events** | See hackathons added by college reps, with the deadline, date, place and official link. |
 | **Posts** | Share a headline, a description, the skills you need and an optional picture. |
 | **Requests** | See who's interested in your post, then accept or reject. |
 | **Chat** | Talk one to one, with messages arriving live. |
@@ -127,7 +144,7 @@ frontend/
 └── src/
     ├── components/
     │   ├── auth/            guest page, sign up, log in
-    │   ├── layout/          nav bar, feed, new post
+    │   ├── layout/          nav bar, feed, new post, events
     │   └── profile_layout/  profile, edit, requests, inbox, chat, search
     ├── lib/supabase.ts      Supabase client
     ├── App.tsx              screens and navigation
