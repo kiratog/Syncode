@@ -1,5 +1,5 @@
 <h1 align="center">
-  <a href="https://sync0de.vercel.app/"><img src="frontend/public/Syncode.svg" alt="Syncode" width="360"></a>
+  <picture><img src="frontend/public/Syncode.svg" alt="Syncode" width="360"></picture>
 </h1>
 
 <p align="center">
